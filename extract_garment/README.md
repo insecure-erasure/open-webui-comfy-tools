@@ -15,7 +15,7 @@ Isolates a garment from a photo: removes the background (BiRefNet), segments the
 
 | Valve | Description |
 |---|---|
-| comfyui_image_base_url | Overrides admin valve and COMFYUI_BASE_URL. |
+| comfyui_image_base_url | Overrides the admin valve and the ComfyUI connection URL from Admin Panel > Settings > Images. |
 | background_color | Background color for the background-removal phase. Leave empty to use the admin valve default. |
 
 The user `background_color` valve defaults to **empty** on purpose: empty means "inherit from the admin valve". If the admin changes the color, users on the Default setting inherit it automatically.

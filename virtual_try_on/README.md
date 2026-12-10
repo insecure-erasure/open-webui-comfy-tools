@@ -14,7 +14,7 @@ Dresses a person photo with a specific upper garment and lower garment using the
 
 | Valve | Description |
 |---|---|
-| comfyui_image_base_url | Overrides admin valve and COMFYUI_BASE_URL. |
+| comfyui_image_base_url | Overrides the admin valve and the ComfyUI connection URL from Admin Panel > Settings > Images. |
 | seed | -1 = random (default), >=1 = fixed seed for reproducible results. |
 | lora_config | JSON array of extra LoRAs to stack on top of the try-on LoRA. String = only name (strength 1.0), object = {"name"\|"model", "strength"}. The workflow try-on LoRA always stays in slot 1 at strength 1; your LoRAs are appended after it. Empty name, strength 0, or a name matching the try-on LoRA are skipped. Ex: `["lora1.sft", {"name": "lora2.sft", "strength": 0.5}]` |
 | prompt_suffix | Optional text appended to the end of the generated prompt, after the workflow's default try-on instruction. Leave empty to skip. |
@@ -49,9 +49,9 @@ In the tool result, the **LLM receives the context** `{ "image": <url>, "prompt"
 The workflow downloads the following models automatically on first run:
 
 - Diffusion model: `flux-2-klein-9b-nvfp4.safetensors`
-- LoRA: `flux2\flux-klein-tryon-comfy.safetensors` (try-on LoRA, strength 1.0)
+- LoRA: `flux-klein-tryon-comfy.safetensors` (try-on LoRA, strength 1.0)
 - VAE: `flux2-vae.safetensors`
-- CLIP: `qwen_3_8b_nvfp4.safetensors`
+- CLIP: `qwen3_8b_nvfp4.safetensors`
 - Florence-2: `Florence-2-base-ft` (subject captioning)
 
 Generation settings: CFG 1.2, 6 steps, euler sampler, Flux2Scheduler. The latent size is derived from the model photo (`GetImageSize` → `EmptyFlux2LatentImage`), and the garments are injected via `ReferenceLatent` conditioning.

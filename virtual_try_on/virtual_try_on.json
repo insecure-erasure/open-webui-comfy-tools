@@ -190,7 +190,7 @@
       },
       "lora_1": {
         "on": true,
-        "lora": "flux2\\flux-klein-tryon-comfy.safetensors",
+        "lora": "flux-klein-tryon-comfy.safetensors",
         "strength": 1
       },
       "lora_2": {
@@ -230,7 +230,7 @@
   },
   "408": {
     "inputs": {
-      "clip_name": "qwen_3_8b_nvfp4.safetensors",
+      "clip_name": "qwen3_8b_nvfp4.safetensors",
       "type": "flux2",
       "device": "default"
     },

@@ -204,7 +204,7 @@
   },
   "246": {
     "inputs": {
-      "clip_name": "qwen_3_8b_nvfp4.safetensors",
+      "clip_name": "qwen3_8b_nvfp4.safetensors",
       "type": "flux2",
       "device": "default"
     },

@@ -2,7 +2,7 @@
 title: Generate Caption
 author: Insecure Erasure
 description: Generate a detailed caption for an image using Florence-2 via ComfyUI
-version: 2.0
+version: 2.1
 """
 
 import asyncio
@@ -136,6 +136,55 @@ def _load_workflow(tool_id: str, filename: str) -> str:
 # =============================================================================
 # ComfyUI API helpers
 # =============================================================================
+
+def _comfyui_connection_target(
+    image_config, capability: str = "image_generation"
+) -> tuple[str, str]:
+    """Resolve the ComfyUI base URL and API key from Open WebUI's image config.
+
+    Open WebUI >= 0.12 dropped the flat COMFYUI_BASE_URL / COMFYUI_API_KEY
+    settings: image backends now live as a list of connections
+    (IMAGE_CONNECTIONS), each with type/url/key/config. Read the ComfyUI
+    connection from there and keep the legacy attributes as a fallback for
+    older releases.
+
+    When several ComfyUI connections exist, the one that defines the workflow
+    for the requested capability (image_generation / image_edit) wins.
+
+    Returns (base_url, api_key). base_url is "" when no ComfyUI server is
+    configured, so the caller can report it instead of calling a bogus URL.
+    """
+    # Open WebUI <= 0.11: flat settings on the image config namespace
+    legacy_base_url = getattr(image_config, "COMFYUI_BASE_URL", "") or ""
+    if legacy_base_url:
+        legacy_api_key = getattr(image_config, "COMFYUI_API_KEY", "") or ""
+        return legacy_base_url.rstrip("/"), legacy_api_key
+
+    # Open WebUI >= 0.12: configured image connections
+    workflow_key = "edit_workflow" if capability == "image_edit" else "workflow"
+    connections = []
+    for connection in getattr(image_config, "IMAGE_CONNECTIONS", None) or []:
+        if isinstance(connection, dict):
+            data = connection
+        elif hasattr(connection, "model_dump"):
+            data = connection.model_dump()
+        else:
+            continue
+        if str(data.get("type") or "").lower() != "comfyui":
+            continue
+        if not data.get("url"):
+            continue
+        connections.append(data)
+
+    for connection in connections:
+        if (connection.get("config") or {}).get(workflow_key):
+            return connection["url"].rstrip("/"), connection.get("key") or ""
+
+    if connections:
+        return connections[0]["url"].rstrip("/"), connections[0].get("key") or ""
+
+    return "", ""
+
 
 async def _comfyui_queue_prompt(
     client: httpx.AsyncClient, base_url: str, api_key: str, workflow: dict
@@ -393,6 +442,17 @@ class Tools:
 
             image_config = await get_image_config()
 
+            # ComfyUI target, resolved across Open WebUI versions: the legacy
+            # COMFYUI_* settings (<= 0.11) or the image connections (>= 0.12)
+            comfy_base_url, comfy_api_key = _comfyui_connection_target(image_config)
+            if not comfy_base_url:
+                return (
+                    "Error: No ComfyUI server is configured. Add a ComfyUI image "
+                    "connection in Admin Panel > Settings > Images. (This tool has "
+                    "no comfyui_image_base_url valve: captions are pure text, so "
+                    "there is no media URL to override.)"
+                )
+
             user_valves = (__user__ or {}).get('valves', None)
 
             # =================================================================
@@ -539,7 +599,7 @@ class Tools:
             log.info(
                 "Dispatching caption workflow to ComfyUI (%s) - model=%s, task=%s, "
                 "max_new_tokens=%d, num_beams=%d, detail_level=%s",
-                image_config.COMFYUI_BASE_URL,
+                comfy_base_url,
                 resolved_model,
                 injected_task,
                 resolved_tokens,
@@ -550,8 +610,8 @@ class Tools:
             # =================================================================
             # Execute workflow via ComfyUI API
             # =================================================================
-            comfy_base = image_config.COMFYUI_BASE_URL.rstrip("/")
-            api_key = image_config.COMFYUI_API_KEY or ""
+            comfy_base = comfy_base_url
+            api_key = comfy_api_key
 
             async with httpx.AsyncClient() as client:
                 prompt_id = await _comfyui_queue_prompt(

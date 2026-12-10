@@ -638,3 +638,15 @@ The assumptions in this document were verified against `open-webui/open-webui` (
 ### B.2 Verifying a builder without Open WebUI
 
 Each tool is self-contained (cannot import repo modules at runtime), so builders are verified with a stub harness: load the module with `fastapi`/`httpx`/`pydantic` stubbed, write the `.html` template into a fake `CACHE_DIR/tools/<tool_id>/`, call the builder, and assert the render (or diff against a known-good render). This is how the embed refactor was verified (normal + HTML-special URLs).
+
+### B.3 Open WebUI's image config is not a stable API (2026-12-10)
+
+`get_image_config()` (in `open_webui/routers/images.py`) is an internal helper, not a public API. In Open WebUI <= 0.11 it returned a `SimpleNamespace` carrying the flat ComfyUI settings, so the tools read `image_config.COMFYUI_BASE_URL` / `COMFYUI_API_KEY`.
+
+Starting with the `IMAGE_CONNECTIONS` refactor (0.12+, including 0.13.x), image backends are a list of connections (`{id, name, type, url, key, config}`) and `get_image_config()` only exposes `IMAGE_CONFIG_KEYS`: `ENABLE_IMAGE_GENERATION`, `ENABLE_IMAGE_PROMPT_GENERATION`, `ENABLE_IMAGE_EDIT`, `IMAGE_GENERATION_DEFAULT_MODEL`, `IMAGE_EDIT_DEFAULT_MODEL`, `IMAGE_CONNECTIONS`, `USER_PERMISSIONS`. `COMFYUI_BASE_URL` is gone → `AttributeError: 'types.SimpleNamespace' object has no attribute 'COMFYUI_BASE_URL'` on every tool right after an Open WebUI upgrade.
+
+Rules for the tools:
+
+- Never read config attributes directly. Use the per-tool `_comfyui_connection_target(image_config, capability)` helper, which supports both shapes: the legacy attributes when present, otherwise the first (`config.workflow` / `config.edit_workflow`-preferring) `type == "comfyui"` connection.
+- The helper returns `("", "")` when nothing is configured; the tools must then return an actionable error instead of issuing HTTP calls against an empty base URL. The `comfyui_image_base_url` valves still win over both shapes.
+- Connection `url`/`key` are the ComfyUI base URL and API key (sent as `Authorization: Bearer <key>`), exactly like the old settings.

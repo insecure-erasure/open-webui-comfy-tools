@@ -44,10 +44,10 @@ Generates videos from text or images using Wan 2.1 (single-path) or Wan 2.2 (dua
 
 ### Requirements
 
-- Open WebUI (recent version with native Tools support)
+- Open WebUI (recent version with native Tools support; works with both the legacy `COMFYUI_BASE_URL` settings and the `IMAGE_CONNECTIONS` list introduced in newer releases)
 - A running ComfyUI server
 - Native Tool Calling enabled
-- Image Generation Engine set to ComfyUI (Admin Panel > Settings > Images)
+- A ComfyUI backend configured in Open WebUI (Admin Panel > Settings > Images): the ComfyUI **connection** in recent versions, or the ComfyUI engine in older ones
 
 Each workflow comes pre-configured with specific models. The models required for each tool are listed in its respective README.
 

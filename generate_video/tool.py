@@ -2,7 +2,7 @@
 title: Generate Video
 author: Insecure Erasure
 description: Generate videos through ComfyUI (WAN2.1 / WAN2.2 image-to-video)
-version: 3.2
+version: 3.3
 """
 
 import asyncio
@@ -217,6 +217,55 @@ _COMFY_SEED_MAX: int = 1125899906842624
 
 _COMFY_QUEUE_MAX_RETRIES = 600       # ~10 min at 1s intervals
 _COMFY_QUEUE_POLL_INTERVAL = 1.0     # seconds
+
+
+def _comfyui_connection_target(
+    image_config, capability: str = "image_generation"
+) -> tuple[str, str]:
+    """Resolve the ComfyUI base URL and API key from Open WebUI's image config.
+
+    Open WebUI >= 0.12 dropped the flat COMFYUI_BASE_URL / COMFYUI_API_KEY
+    settings: image backends now live as a list of connections
+    (IMAGE_CONNECTIONS), each with type/url/key/config. Read the ComfyUI
+    connection from there and keep the legacy attributes as a fallback for
+    older releases.
+
+    When several ComfyUI connections exist, the one that defines the workflow
+    for the requested capability (image_generation / image_edit) wins.
+
+    Returns (base_url, api_key). base_url is "" when no ComfyUI server is
+    configured, so the caller can report it instead of calling a bogus URL.
+    """
+    # Open WebUI <= 0.11: flat settings on the image config namespace
+    legacy_base_url = getattr(image_config, "COMFYUI_BASE_URL", "") or ""
+    if legacy_base_url:
+        legacy_api_key = getattr(image_config, "COMFYUI_API_KEY", "") or ""
+        return legacy_base_url.rstrip("/"), legacy_api_key
+
+    # Open WebUI >= 0.12: configured image connections
+    workflow_key = "edit_workflow" if capability == "image_edit" else "workflow"
+    connections = []
+    for connection in getattr(image_config, "IMAGE_CONNECTIONS", None) or []:
+        if isinstance(connection, dict):
+            data = connection
+        elif hasattr(connection, "model_dump"):
+            data = connection.model_dump()
+        else:
+            continue
+        if str(data.get("type") or "").lower() != "comfyui":
+            continue
+        if not data.get("url"):
+            continue
+        connections.append(data)
+
+    for connection in connections:
+        if (connection.get("config") or {}).get(workflow_key):
+            return connection["url"].rstrip("/"), connection.get("key") or ""
+
+    if connections:
+        return connections[0]["url"].rstrip("/"), connections[0].get("key") or ""
+
+    return "", ""
 
 
 async def _comfyui_queue_prompt(
@@ -551,7 +600,7 @@ class Tools:
         )
         comfyui_image_base_url: str = Field(
             default="",
-            description="Public base URL for video links (overrides COMFYUI_BASE_URL). Leave empty to use COMFYUI_BASE_URL.",
+            description="Public base URL for video links (overrides the ComfyUI connection URL from Admin Panel > Settings > Images). Leave empty to use the configured ComfyUI connection.",
         )
 
     class UserValves(BaseModel):
@@ -605,7 +654,7 @@ class Tools:
         )
         comfyui_image_base_url: str = Field(
             default="",
-            description="Override the admin valve or COMFYUI_BASE_URL for video links.",
+            description="Override the admin valve or the ComfyUI connection URL for video links.",
         )
 
     def __init__(self):
@@ -669,6 +718,16 @@ class Tools:
 
             image_config = await get_image_config()
 
+            # ComfyUI target, resolved across Open WebUI versions: the legacy
+            # COMFYUI_* settings (<= 0.11) or the image connections (>= 0.12)
+            comfy_base_url, comfy_api_key = _comfyui_connection_target(image_config)
+            if not comfy_base_url:
+                return (
+                    "Error: No ComfyUI server is configured. Add a ComfyUI image "
+                    "connection in Admin Panel > Settings > Images, or set the "
+                    "comfyui_image_base_url valve."
+                )
+
             # =================================================================
             # Resolve valves: UserValves > AdminValves > built-in defaults
             # =================================================================
@@ -730,8 +789,8 @@ class Tools:
             # Validate LoRAs exist on the ComfyUI server
             missing = await _validate_loras_on_server(
                 parsed_loras,
-                image_config.COMFYUI_BASE_URL,
-                image_config.COMFYUI_API_KEY or "",
+                comfy_base_url,
+                comfy_api_key,
             )
             if missing:
                 msg = f"LoRA(s) not found on server: {', '.join(missing)}"
@@ -855,7 +914,7 @@ class Tools:
                         }
                     )
 
-            # Base URL: UserValves > AdminValves > COMFYUI_BASE_URL
+            # Base URL: UserValves > AdminValves > ComfyUI connection
             user_video_base_url = (
                 user_valves.comfyui_image_base_url
                 if user_valves and user_valves.comfyui_image_base_url
@@ -864,7 +923,7 @@ class Tools:
             resolved_video_base_url = (
                 user_video_base_url
                 or self.valves.comfyui_image_base_url
-                or image_config.COMFYUI_BASE_URL
+                or comfy_base_url
             )
 
             # =================================================================
@@ -1054,7 +1113,7 @@ class Tools:
                 "Dispatching %s workflow to ComfyUI (%s) - prompt_len=%d, seed=%d, "
                 "length=%s, image=%s, neg_prompt=%s, loras=%s, paths=[%s]",
                 resolved_version,
-                image_config.COMFYUI_BASE_URL,
+                comfy_base_url,
                 len(prompt),
                 seed_arg,
                 resolved_length,
@@ -1067,8 +1126,8 @@ class Tools:
             # =================================================================
             # Execute workflow via ComfyUI API
             # =================================================================
-            comfy_base = image_config.COMFYUI_BASE_URL.rstrip("/")
-            api_key = image_config.COMFYUI_API_KEY or ""
+            comfy_base = comfy_base_url
+            api_key = comfy_api_key
 
             async with httpx.AsyncClient() as client:
                 prompt_id = await _comfyui_queue_prompt(

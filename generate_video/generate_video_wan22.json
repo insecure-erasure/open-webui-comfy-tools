@@ -290,7 +290,7 @@
       },
       "lora_1": {
         "on": false,
-        "lora": "Wan2.2-I2V-A14B-Moe-Distill-Lightx2v-high-nvfp4-r64-lora_bf16.safetensors",
+        "lora": "Wan2.2-I2V-A14B-Moe-Distill-Lightx2v-high-nvfp4-r64-lora.safetensors",
         "strength": 1
       },
       "➕ Add Lora": "",
@@ -315,7 +315,7 @@
       },
       "lora_1": {
         "on": false,
-        "lora": "Wan2.2-I2V-A14B-Moe-Distill-Lightx2v-low-nvfp4-r64-lora_bf16.safetensors",
+        "lora": "Wan2.2-I2V-A14B-Moe-Distill-Lightx2v-low-nvfp4-r64-lora.safetensors",
         "strength": 1
       },
       "➕ Add Lora": "",

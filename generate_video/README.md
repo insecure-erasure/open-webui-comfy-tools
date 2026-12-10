@@ -57,7 +57,7 @@ Dual-path pipeline with high and low resolution passes.
 | negative_prompt | Overrides the admin valve or built-in default. |
 | seed | -1 = random, >=0 = fixed seed. |
 | steps | 4-10. Wan 2.2 rounds odd values up to the nearest even. |
-| comfyui_image_base_url | Overrides admin valve and COMFYUI_BASE_URL. |
+| comfyui_image_base_url | Overrides the admin valve and the ComfyUI connection URL from Admin Panel > Settings > Images. |
 
 ## Model sources
 

@@ -52,7 +52,7 @@
   },
   "58": {
     "inputs": {
-      "unet_name": "zImageTurbo-mxfp8.safetensors",
+      "unet_name": "z_image_turbo_int8_convrot.safetensors",
       "weight_dtype": "default"
     },
     "class_type": "UNETLoader",
@@ -78,7 +78,7 @@
   },
   "68": {
     "inputs": {
-      "clip_name": "qwen3_4b_instruct_2507_mxfp8.safetensors",
+      "clip_name": "qwen3_4b_int8_convrot_fp16emixed.safetensors",
       "type": "lumina2",
       "device": "default"
     },
@@ -121,22 +121,22 @@
       },
       "lora_1": {
         "on": false,
-        "lora": "Chroma\\chroma-flash-heun_r64-fp32.safetensors",
+        "lora": "",
         "strength": 1
       },
       "lora_2": {
         "on": false,
-        "lora": "Chroma\\chroma-flash-heun_r128-fp32.safetensors",
+        "lora": "",
         "strength": 1
       },
       "lora_3": {
         "on": false,
-        "lora": "Chroma\\chroma-flash-heun_r64-fp32.safetensors",
+        "lora": "",
         "strength": 1
       },
       "lora_4": {
         "on": false,
-        "lora": "FLUX.2\\flux-klein-tryon-comfy.safetensors",
+        "lora": "flux-klein-tryon-comfy.safetensors",
         "strength": 1
       },
       "➕ Add Lora": "",
