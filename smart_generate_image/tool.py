@@ -2,7 +2,7 @@
 title: Smart Generate Image
 author: Insecure Erasure
 description: Generate images through ComfyUI with seed, model, size, and steps control
-version: 3.4
+version: 3.7
 """
 
 import asyncio
@@ -62,7 +62,7 @@ MODEL_CONFIGS = {
         "vae": "Z-Image_half_natural_vae.safetensors",
         "vae_scale_factor": 16,
         "cfg": 1.0,
-        "steps": 10,
+        "steps": 9,
         "sampler": "euler",
         "scheduler": "simple",
         "clip_type": "lumina2",
@@ -72,7 +72,7 @@ MODEL_CONFIGS = {
         "model": "krea2_turbo_mixed_nvfp4.safetensors",
         "text_encoder": "qwen3_vl_4b_mxfp8.safetensors",
         "vae": "qwen_image_vae.safetensors",
-        "vae_scale_factor": 8,
+        "vae_scale_factor": 16,
         "cfg": 1.0,
         "steps": 8,
         "sampler": "euler",
@@ -84,9 +84,9 @@ MODEL_CONFIGS = {
         "model": "flux-2-klein-9b-nvfp4.safetensors",
         "text_encoder": "qwen3_8b_nvfp4.safetensors",
         "vae": "flux2-vae-small-bf16.safetensors",
-        "vae_scale_factor": 64,
+        "vae_scale_factor": 16,
         "cfg": 1.0,
-        "steps": 8,
+        "steps": 6,
         "sampler": "euler",
         "scheduler": "",
         "clip_type": "flux2",
@@ -452,7 +452,7 @@ class Tools:
         )
         steps: str = Field(
             default="0",
-            description="Inference steps. 0 = use the model family's default (zit 10, krea2 8, flux.2 8). May be overridden by the admin max_steps policy (default -1 = force model default).",
+            description="Inference steps. 0 = use the model family's default (zit 9, krea2 8, flux.2 6). May be overridden by the admin max_steps policy (default -1 = force model default).",
             json_schema_extra={
                 "input": {
                     "type": "select",

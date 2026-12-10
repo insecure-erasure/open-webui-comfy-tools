@@ -6,9 +6,9 @@ Generates images from a text prompt through ComfyUI. Supports three model famili
 
 | Family | Default model | VAE | CFG | Steps | Sampler | Scheduler |
 |---|---|---|---|---|---|---|
-| Z-Image Turbo | z_image_turbo_int8_convrot.safetensors | Z-Image_half_natural_vae.safetensors | 1.0 | 10 | euler | simple |
+| Z-Image Turbo | z_image_turbo_int8_convrot.safetensors | Z-Image_half_natural_vae.safetensors | 1.0 | 9 | euler | simple |
 | Krea 2 | krea2_turbo_mixed_nvfp4.safetensors | qwen_image_vae.safetensors | 1.0 | 8 | euler | simple |
-| FLUX.2 Klein | flux-2-klein-9b-nvfp4.safetensors | flux2-vae-small-bf16.safetensors | 1.0 | 8 | euler | (flux.2 guidance) |
+| FLUX.2 Klein | flux-2-klein-9b-nvfp4.safetensors | flux2-vae-small-bf16.safetensors | 1.0 | 6 | euler | (flux.2 guidance) |
 
 ## Model sources
 
